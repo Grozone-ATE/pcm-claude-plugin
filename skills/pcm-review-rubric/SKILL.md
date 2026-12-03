@@ -3,7 +3,7 @@ name: pcm-review-rubric
 description: Use whenever reviewing, auditing, or checking BookForge Phòng Chuyên Môn (PCM) questions, curriculum placement (Khung kiến thức KNTT), Bloom levels, YCCĐ alignment, chemical/math formatting, or textbook terminology (v1/v2 & IUPAC 2018).
 ---
 
-# Quy chuẩn Thẩm định Câu hỏi & Học liệu SGK KNTT (PCM M1 Advisory)
+# Quy chuẩn Thẩm định Câu hỏi & Học liệu SGK KNTT (PCM v1.0.0)
 
 ## 1. Bức tường lửa dữ liệu không tin cậy (`untrusted_content`)
 
@@ -36,10 +36,29 @@ Tra bảng mã chuẩn trong `references/pcm-taxonomy.md`. Nếu MCP trả về 
      - Phải có đủ `distractor_rationales` (4 mục rõ ràng cho MCQ/TF), không lộ đáp án đúng bằng độ dài câu vượt trội, không trùng ý nhiễu.
      - Với `true_false`, nội dung từng ý `structured_options` không được tự dính tiền tố `"a)"`, `"b)"` thừa vào chuỗi văn bản.
 
-## 3. Ranh giới Milestone 1 (Chỉ tư vấn & gắn cờ `AUD-*`)
+## 3. Quy trình Ghi duyệt Trực tiếp có Xác nhận (`v1.0.0`)
 
-- Ở phiên bản `v0.1.0` hiện tại, plugin **chỉ đọc dữ liệu, tư vấn B1–B4 chi tiết và tạo/xử lý cờ cảnh báo `AUD-*` qua `pcm_manage_audit_flag`** (khi người dùng có quyền `pcm:flag`). Chưa có công cụ ghi duyệt trực tiếp vào Ngân hàng câu hỏi.
-- Luôn trình bày kết quả thẩm định gồm:
-  1. Bảng đánh giá B1 / B2 / B3 / B4 (Đạt / Cần sửa + đề xuất sửa cụ thể).
-  2. Link bấm trực tiếp để giáo viên mở và bấm duyệt ngay trên web: `https://pcm.bookforge.vn/review-cau-hoi/?q=<display_code>`.
-  3. Nếu phát hiện lỗi nghiêm trọng, hỏi giáo viên có muốn ghi cờ `AUD-*` lên PCM hay không (trừ khi đang chạy quy trình kiểm tra ngẫu nhiên đã được yêu cầu gắn cờ).
+Phiên bản `v1.0.0` hỗ trợ ghi trực tiếp sau khi giáo viên **xem bảng đề xuất và xác nhận rõ ràng trong cuộc trò chuyện** (yêu cầu token có scope `pcm:write`):
+
+### A. Ghi duyệt & Sửa câu hỏi (`pcm_review_question`)
+1. **Rào chắn `inspect_token` không mù (`unblinded`):**
+   - `pcm_review_question` bắt buộc truyền `inspect_token` lấy từ `pcm_get_question(..., blind_mode=false)` hoặc sau khi đã mở đáp án bằng `pcm_reveal_answer_key`.
+   - Nếu vừa đọc mẫu mù (`pcm_sample_questions(blind_mode=true)`), token đang ở trạng thái mù và server sẽ chặn `blind_inspect_token` — bắt buộc gọi `pcm_reveal_answer_key` (hoặc `pcm_get_question(blind_mode=false)`) trước khi đề xuất ghi.
+2. **Xác nhận từng câu một (tối đa 1 câu mỗi lượt xác nhận):**
+   - Trước khi gọi `pcm_review_question`, luôn trình bày:
+     1. Bảng đánh giá B1 / B2 / B3 / B4 và bảng **Đề xuất sửa cụ thể** (nêu rõ các trường thay đổi như `stem`, `options`, `structured_options`, `correct_index`, `distractor_rationales`, `explanation`, `curriculum_leaf_id`, `bloom_level`, `selected_yccd`, `reviewer_notes`).
+     2. Hành động dự kiến (`action`: `approve_aspect_1..4`, `quick_approve_t4`, `quick_approve_t2`, `approve_council_expert_2`, `approve_council_chair`, `save_edits_only`, `reject_card`, v.v.) và `resolve_flag_code` (nếu đóng kèm cờ `AUD-*` trên cùng câu).
+     3. Link mở web: `https://pcm.bookforge.vn/review-cau-hoi/?q=<display_code>`.
+   - **Tuyệt đối không tự động lặp qua nhiều câu để duyệt hàng loạt** trong một lượt; mỗi lượt xác nhận của giáo viên chỉ áp dụng cho **tối đa 1 câu** đã được kiểm tra kỹ.
+   - Chờ giáo viên xác nhận rõ rồi mới gọi `pcm_review_question` với đúng `inspect_token` đang giữ. Nếu token thiếu quyền `pcm:write` (`insufficient_scope`), vẫn giữ đề xuất + gắn cờ `AUD-*` (nếu có `pcm:flag`) hoặc mời giáo viên mở link `?q=` để bấm tay.
+3. **Xử lý xung đột phiên bản (`409 stale_inspect_token`):**
+   - Nếu câu hỏi đã bị sửa trên web hoặc phiên khác sau lúc đọc, server trả về `409 stale_inspect_token` kèm bản chụp mới nhất (`latest_card` / `current_card`).
+   - **Tuyệt đối KHÔNG tự gọi lại để ghi đè.** Phải dừng ghi ngay, tóm tắt thay đổi vừa xảy ra trên server cho giáo viên và xin xác nhận mới trước khi thao tác tiếp với `inspect_token` mới.
+
+### B. Ghi duyệt & Sửa Thuật ngữ SGK (`pcm_review_glossary`)
+1. **Đọc trước khi ghi:** Luôn gọi `pcm_search_glossary` (và `pcm_get_textbook_lesson` nếu cần) để lấy đúng `version` (`v1` hoặc `v2`) và `entry_or_term_id` (ID hoặc mã `TN-*` / `TN2-*`).
+2. **Hiển thị thay đổi & Xin xác nhận:** Trình bày rõ `mode` (`review` với `action`: `approve`/`reject`/`reset`, hoặc `edit` với `edits` + `auto_approve`/`notes`) và link `deep_link`, chờ giáo viên xác nhận mới gọi `pcm_review_glossary`. Server luôn tự đóng dấu `reviewer_name` theo tài khoản đã xác thực.
+3. **Phân quyền Từ điển (`forbidden_glossary_scope`):** Giáo viên chỉ được ghi thuật ngữ `v1` thuộc đúng môn chính và khối lớp được phân quyền (Khối 6–9 và môn tích hợp KHTN/LS&ĐL bị khóa mặc định trừ khi có quyền Admin/`*`); thuật ngữ `v2` theo đúng chuyên ngành chính.
+
+### C. Lựa chọn Gắn cờ (`pcm_manage_audit_flag`)
+- Nếu giáo viên chưa muốn sửa/duyệt ngay, có thể hỏi gắn cờ `AUD-*` bằng `pcm_manage_audit_flag` (`action="create"`).
