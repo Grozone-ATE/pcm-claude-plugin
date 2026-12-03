@@ -1,0 +1,19 @@
+{
+  "name": "pcm",
+  "version": "0.1.0",
+  "description": "BookForge Phòng Chuyên Môn (pcm.bookforge.vn) plugin for Claude Code: MCP OAuth 2.1 gateway, blind random audit with Python verification, KNTT curriculum & IUPAC 2018 rubric, SQL-first analytics, and QA/Eval diagnosis.",
+  "author": {
+    "name": "Grozone-ATE"
+  },
+  "homepage": "https://pcm.bookforge.vn",
+  "repository": "https://github.com/Grozone-ATE/pcm-claude-plugin",
+  "license": "MIT",
+  "keywords": [
+    "pcm",
+    "bookforge",
+    "kntt",
+    "mcp",
+    "education",
+    "vietnam"
+  ]
+}

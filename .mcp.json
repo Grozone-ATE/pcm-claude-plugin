@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "pcm": {
+      "type": "http",
+      "url": "https://pcm.bookforge.vn/mcp"
+    }
+  }
+}
