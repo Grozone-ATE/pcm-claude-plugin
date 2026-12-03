@@ -1,6 +1,6 @@
 ---
 description: "Thẩm định câu hỏi hoặc thuật ngữ PCM (B1-B4, YCCĐ, SGK KNTT, IUPAC 2018, Python) và ghi duyệt có xác nhận (v1.0.0)"
-argument-hint: "<display_code | TN-code | filters>"
+argument-hint: "<display_code | TN-code | V2-code | filters>"
 ---
 
 Hãy thẩm định chuyên môn câu hỏi hoặc mục từ điển trên Phòng Chuyên Môn theo quy chuẩn `skills/pcm-review-rubric/SKILL.md` (`v1.0.0`: phân tích B1–B4 chi tiết và chỉ ghi trực tiếp sau khi giáo viên xác nhận từng mục).
@@ -12,7 +12,7 @@ Tham số đầu vào của giáo viên: `$ARGUMENTS`
 2. Đọc và tuân thủ `skills/pcm-review-rubric/SKILL.md` cùng bảng tham chiếu `skills/pcm-review-rubric/references/pcm-taxonomy.md`.
 3. Gọi `pcm_whoami` để kiểm tra phạm vi quyền của giáo viên. Nếu `role == "qc"`, báo rõ tài khoản QC chỉ dùng được `/qa/`.
 4. Xác định đối tượng từ `$ARGUMENTS`:
-   - Nếu là **mã thuật ngữ** (`TN-*` / `TN2-*`) hoặc yêu cầu duyệt thuật ngữ: gọi `pcm_search_glossary` (và `pcm_get_textbook_lesson` nếu cần đối chiếu ngữ cảnh bài học SGK). Khi giáo viên xác nhận phương án sửa/duyệt, gọi `pcm_review_glossary` (chú ý phân quyền môn/khối `forbidden_glossary_scope`).
+   - Nếu là **mã thuật ngữ** (`TN-*` / `V2-*`) hoặc yêu cầu duyệt thuật ngữ: gọi `pcm_search_glossary` (và `pcm_get_textbook_lesson` nếu cần đối chiếu ngữ cảnh bài học SGK). Khi giáo viên xác nhận phương án sửa/duyệt, gọi `pcm_review_glossary` (chú ý phân quyền môn/khối `forbidden_glossary_scope`).
    - Nếu là **mã câu hỏi** (vd `HH11-053`, `TO10-001` hoặc UUID): gọi `pcm_get_question` với `id_or_code`, `include_textbook_context=true`, `blind_mode=false` để lấy đầy đủ nội dung và `inspect_token` không mù.
    - Nếu `$ARGUMENTS` là bộ lọc (vd `hoa_hoc 11 T0`) hoặc trống: gọi `pcm_search_questions` (`page_size=10`, `compact=true`) để liệt kê danh sách kèm link `?q=`, rồi hỏi giáo viên chọn mã cụ thể để thẩm định sâu.
 5. Đối chiếu học liệu & thuật ngữ:

@@ -140,7 +140,10 @@ def main() -> int:
     # 5. M2 write safety invariants in user-facing skills, commands, and README
     rubric_text = (ROOT / "skills" / "pcm-review-rubric" / "SKILL.md").read_text(encoding="utf-8")
     assert "pcm_review_question" in rubric_text and "pcm_review_glossary" in rubric_text
-    assert "stale_inspect_token" in rubric_text, "pcm-review-rubric must specify 409 stale_inspect_token recovery"
+    assert "stale_inspect_token" in rubric_text and "question.inspect_token" in rubric_text, (
+        "pcm-review-rubric must specify 409 stale_inspect_token recovery via question.inspect_token"
+    )
+    assert "V2-*" in rubric_text and "TN2-" not in rubric_text
     assert "pcm_reveal_answer_key" in rubric_text, "pcm-review-rubric must require unblinding before write"
     assert "tối đa 1 câu" in rubric_text.lower() or "từng câu một" in rubric_text.lower(), (
         "pcm-review-rubric must forbid multi-card batch approval loops"
@@ -150,6 +153,7 @@ def main() -> int:
     review_cmd_text = (ROOT / "commands" / "review.md").read_text(encoding="utf-8")
     assert "pcm_review_question" in review_cmd_text and "pcm_review_glossary" in review_cmd_text
     assert "stale_inspect_token" in review_cmd_text
+    assert "V2-*" in review_cmd_text and "TN2-" not in review_cmd_text
 
     qa_skill_text = (ROOT / "skills" / "pcm-qa-eval" / "SKILL.md").read_text(encoding="utf-8")
     qa_cmd_text = (ROOT / "commands" / "qa-eval.md").read_text(encoding="utf-8")

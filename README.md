@@ -61,7 +61,7 @@ Thầy/cô cũng có thể hỏi trực tiếp bằng tiếng Việt tự nhiên
 | :--- | :--- |
 | Lỗi `401 Unauthorized` khi chạy lệnh | Token phiên đã hết hạn hoặc chưa đăng nhập → gõ `/mcp` và xác thực lại qua trình duyệt. |
 | Lỗi `insufficient_scope` khi gắn cờ hoặc ghi duyệt | Token thiếu quyền `pcm:flag` hoặc `pcm:write` → xác thực lại qua `/mcp` (giữ dấu tích `pcm:write` nếu cần ghi duyệt) hoặc tạo PAT mới đủ scope. |
-| Lỗi `409 stale_inspect_token` khi ghi câu hỏi | Câu hỏi vừa được người khác hoặc tab web cập nhật sau lúc đọc → dừng ghi, xem lại trạng thái mới (`current_card`), và chỉ xác nhận ghi lại khi đã kiểm tra bản mới. |
+| Lỗi `409 stale_inspect_token` khi ghi câu hỏi | Câu hỏi vừa được người khác hoặc tab web cập nhật sau lúc đọc → dừng ghi, xem lại trạng thái mới (`question`), và chỉ xác nhận ghi lại khi đã kiểm tra bản mới cùng `question.inspect_token` mới. |
 | Lỗi `blind_inspect_token` | Bạn đang giữ token đọc từ chế độ mù (`blind_mode=true`) → chạy `pcm_reveal_answer_key` hoặc đọc lại câu hỏi với `blind_mode=false` rồi mới ghi. |
 | Lỗi `forbidden_glossary_scope` | Tài khoản giáo viên không có quyền ghi bộ từ điển/khối lớp này (ví dụ Khối 6–9, môn tích hợp `khoa_hoc_tu_nhien_*`, hoặc chuyển chuyên ngành v2 ngoài phân quyền) → mở web `/review-thuat-ngu/` hoặc nhờ Tổ trưởng/Admin hỗ trợ. |
 | Lỗi `409 eval_run_already_running` | Tài khoản hiện có một đợt chạy `batch` đang ở trạng thái `RUNNING` trên Staging → dùng `pcm_qa_get_eval_run_detail` theo dõi đợt đang chạy xong trước khi kích hoạt đợt mới. |

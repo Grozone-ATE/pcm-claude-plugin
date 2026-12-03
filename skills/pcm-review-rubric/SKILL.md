@@ -52,11 +52,11 @@ Phiên bản `v1.0.0` hỗ trợ ghi trực tiếp sau khi giáo viên **xem b�
    - **Tuyệt đối không tự động lặp qua nhiều câu để duyệt hàng loạt** trong một lượt; mỗi lượt xác nhận của giáo viên chỉ áp dụng cho **tối đa 1 câu** đã được kiểm tra kỹ.
    - Chờ giáo viên xác nhận rõ rồi mới gọi `pcm_review_question` với đúng `inspect_token` đang giữ. Nếu token thiếu quyền `pcm:write` (`insufficient_scope`), vẫn giữ đề xuất + gắn cờ `AUD-*` (nếu có `pcm:flag`) hoặc mời giáo viên mở link `?q=` để bấm tay.
 3. **Xử lý xung đột phiên bản (`409 stale_inspect_token`):**
-   - Nếu câu hỏi đã bị sửa trên web hoặc phiên khác sau lúc đọc, server trả về `409 stale_inspect_token` kèm bản chụp mới nhất (`latest_card` / `current_card`).
-   - **Tuyệt đối KHÔNG tự gọi lại để ghi đè.** Phải dừng ghi ngay, tóm tắt thay đổi vừa xảy ra trên server cho giáo viên và xin xác nhận mới trước khi thao tác tiếp với `inspect_token` mới.
+   - Nếu câu hỏi đã bị sửa trên web hoặc phiên khác sau lúc đọc, server trả về `409 stale_inspect_token` kèm bản chụp mới nhất trong trường `question` (cùng `question.inspect_token` mới).
+   - **Tuyệt đối KHÔNG tự gọi lại để ghi đè.** Phải dừng ghi ngay, tóm tắt thay đổi vừa xảy ra trên server từ `question` cho giáo viên và xin xác nhận mới trước khi thao tác tiếp với `question.inspect_token` mới.
 
 ### B. Ghi duyệt & Sửa Thuật ngữ SGK (`pcm_review_glossary`)
-1. **Đọc trước khi ghi:** Luôn gọi `pcm_search_glossary` (và `pcm_get_textbook_lesson` nếu cần) để lấy đúng `version` (`v1` hoặc `v2`) và `entry_or_term_id` (ID hoặc mã `TN-*` / `TN2-*`).
+1. **Đọc trước khi ghi:** Luôn gọi `pcm_search_glossary` (và `pcm_get_textbook_lesson` nếu cần) để lấy đúng `version` (`v1` hoặc `v2`) và `entry_or_term_id` (ID hoặc mã `TN-*` / `V2-*`).
 2. **Hiển thị thay đổi & Xin xác nhận:** Trình bày rõ `mode` (`review` với `action`: `approve`/`reject`/`reset`, hoặc `edit` với `edits` + `auto_approve`/`notes`) và link `deep_link`, chờ giáo viên xác nhận mới gọi `pcm_review_glossary`. Server luôn tự đóng dấu `reviewer_name` theo tài khoản đã xác thực.
 3. **Phân quyền Từ điển (`forbidden_glossary_scope`):** Giáo viên chỉ được ghi thuật ngữ `v1` thuộc đúng môn chính và khối lớp được phân quyền (Khối 6–9 và môn tích hợp KHTN/LS&ĐL bị khóa mặc định trừ khi có quyền Admin/`*`); thuật ngữ `v2` theo đúng chuyên ngành chính.
 
