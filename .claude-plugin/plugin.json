@@ -1,7 +1,7 @@
 {
   "name": "pcm",
-  "version": "0.1.0",
-  "description": "BookForge Phòng Chuyên Môn (pcm.bookforge.vn) plugin for Claude Code: MCP OAuth 2.1 gateway, blind random audit with Python verification, KNTT curriculum & IUPAC 2018 rubric, SQL-first analytics, and QA/Eval diagnosis.",
+  "version": "1.0.0",
+  "description": "BookForge Phòng Chuyên Môn (pcm.bookforge.vn) plugin for Claude Code: MCP OAuth 2.1 gateway, blind random audit with Python verification, KNTT & IUPAC 2018 rubric, SQL-first analytics, QA/Eval triage, and confirmation-gated writes across Question Bank, Glossary (v1/v2), and Agent Eval Hub.",
   "author": {
     "name": "Grozone-ATE"
   },

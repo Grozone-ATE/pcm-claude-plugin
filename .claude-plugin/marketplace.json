@@ -6,14 +6,14 @@
   },
   "metadata": {
     "description": "Official Claude Code marketplace for BookForge Phòng Chuyên Môn (pcm.bookforge.vn)",
-    "version": "0.1.0"
+    "version": "1.0.0"
   },
   "plugins": [
     {
       "name": "pcm",
       "source": "./",
-      "description": "Kết nối Claude Code với Phòng Chuyên Môn BookForge (pcm.bookforge.vn): thống kê ngân hàng câu hỏi, kiểm tra ngẫu nhiên mù (blind solve + Python/SymPy), rà soát SGK/IUPAC/YCCĐ và phân tích QA/Eval qua MCP.",
-      "version": "0.1.0",
+      "description": "Kết nối Claude Code với Phòng Chuyên Môn BookForge (pcm.bookforge.vn): thống kê ngân hàng câu hỏi, kiểm tra ngẫu nhiên mù (blind solve + Python/SymPy), rà soát SGK/IUPAC/YCCĐ, phân tích QA/Eval và ghi duyệt có xác nhận (câu hỏi, từ điển v1/v2, QA/Eval) qua MCP.",
+      "version": "1.0.0",
       "author": {
         "name": "Grozone-ATE"
       },

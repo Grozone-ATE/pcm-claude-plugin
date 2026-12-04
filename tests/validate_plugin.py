@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-ALLOWED_M1_MCP_TOOLS = frozenset(
+ALLOWED_MCP_TOOLS = frozenset(
     {
         "pcm_whoami",
         "pcm_list_curriculum",
@@ -26,7 +26,18 @@ ALLOWED_M1_MCP_TOOLS = frozenset(
         "pcm_qa_list_tickets_and_issues",
         "pcm_qa_list_eval_cases_and_runs",
         "pcm_qa_get_eval_run_detail",
+        "pcm_review_question",
+        "pcm_review_glossary",
+        "pcm_qa_manage_case_or_feedback",
+        "pcm_qa_trigger_eval_run",
     }
+)
+
+EXPECTED_M2_WRITE_TOOLS = (
+    "pcm_review_question",
+    "pcm_review_glossary",
+    "pcm_qa_manage_case_or_feedback",
+    "pcm_qa_trigger_eval_run",
 )
 
 EXPECTED_SKILLS = ("pcm-review-rubric", "pcm-blind-audit", "pcm-analytics", "pcm-qa-eval")
@@ -87,7 +98,7 @@ def main() -> int:
     assert plugins[0].get("source") == "./"
 
     assert pl.get("name") == "pcm"
-    assert pl.get("version") == plugins[0].get("version") == mp.get("metadata", {}).get("version") == "0.1.0"
+    assert pl.get("version") == plugins[0].get("version") == mp.get("metadata", {}).get("version") == "1.0.0"
 
     pcm_srv = (mcp.get("mcpServers") or {}).get("pcm") or {}
     assert pcm_srv.get("type") == "http", f".mcp.json must declare type='http', got {pcm_srv}"
@@ -113,13 +124,48 @@ def main() -> int:
         assert "$ARGUMENTS" in text, f"{cfile}: must reference $ARGUMENTS"
 
     # 4. Scan all markdown & text files for tool drift and secret leakage
+    documented_tools: set[str] = set()
     for md in ROOT.rglob("*.md"):
         content = md.read_text(encoding="utf-8")
         for pat in SECRET_PATTERNS:
             assert not pat.search(content), f"Secret-like pattern found in {md}"
         for match in re.finditer(r"`(pcm_[a-z0-9_]+)`", content):
             tool_ref = match.group(1)
-            assert tool_ref in ALLOWED_M1_MCP_TOOLS, f"{md}: unknown or non-M1 tool reference `{tool_ref}`"
+            assert tool_ref in ALLOWED_MCP_TOOLS, f"{md}: unknown MCP tool reference `{tool_ref}`"
+            documented_tools.add(tool_ref)
+
+    for m2_tool in EXPECTED_M2_WRITE_TOOLS:
+        assert m2_tool in documented_tools, f"M2 write tool `{m2_tool}` must be documented in plugin markdown"
+
+    # 5. M2 write safety invariants in user-facing skills, commands, and README
+    rubric_text = (ROOT / "skills" / "pcm-review-rubric" / "SKILL.md").read_text(encoding="utf-8")
+    assert "pcm_review_question" in rubric_text and "pcm_review_glossary" in rubric_text
+    assert "stale_inspect_token" in rubric_text and "question.inspect_token" in rubric_text, (
+        "pcm-review-rubric must specify 409 stale_inspect_token recovery via question.inspect_token"
+    )
+    assert "V2-*" in rubric_text and "TN2-" not in rubric_text
+    assert "pcm_reveal_answer_key" in rubric_text, "pcm-review-rubric must require unblinding before write"
+    assert "tối đa 1 câu" in rubric_text.lower() or "từng câu một" in rubric_text.lower(), (
+        "pcm-review-rubric must forbid multi-card batch approval loops"
+    )
+    assert "forbidden_glossary_scope" in rubric_text
+
+    review_cmd_text = (ROOT / "commands" / "review.md").read_text(encoding="utf-8")
+    assert "pcm_review_question" in review_cmd_text and "pcm_review_glossary" in review_cmd_text
+    assert "stale_inspect_token" in review_cmd_text
+    assert "V2-*" in review_cmd_text and "TN2-" not in review_cmd_text
+
+    qa_skill_text = (ROOT / "skills" / "pcm-qa-eval" / "SKILL.md").read_text(encoding="utf-8")
+    qa_cmd_text = (ROOT / "commands" / "qa-eval.md").read_text(encoding="utf-8")
+    for text, label in ((qa_skill_text, "skills/pcm-qa-eval/SKILL.md"), (qa_cmd_text, "commands/qa-eval.md")):
+        assert "pcm_qa_manage_case_or_feedback" in text, f"{label}: missing pcm_qa_manage_case_or_feedback"
+        assert "pcm_qa_trigger_eval_run" in text, f"{label}: missing pcm_qa_trigger_eval_run"
+        assert "dry_run_job_id" in text, f"{label}: missing dry_run_job_id polling workflow"
+
+    readme_text = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "v1.0.0" in readme_text and "pcm:write" in readme_text
+    for err_code in ("stale_inspect_token", "eval_run_already_running", "forbidden_glossary_scope"):
+        assert err_code in readme_text, f"README.md troubleshooting missing `{err_code}`"
 
     print("PLUGIN_CONTRACT_OK")
     return 0
