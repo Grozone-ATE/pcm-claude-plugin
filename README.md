@@ -21,7 +21,7 @@ Sau khi cài xong, kết nối tài khoản Phòng Chuyên Môn:
 /mcp
 ```
 
-Chọn server **`pcm`** → chọn **Authenticate / Đăng nhập qua trình duyệt** → đăng nhập bằng tên tài khoản PCM ngắn của thầy/cô (ví dụ: `thaykien`, `thaycong`, `coyen`, `qc1`) → xem bảng phạm vi quyền (`pcm:read`, `pcm:flag`, và `pcm:write` nếu dùng tính năng ghi duyệt trực tiếp `v1.0.0`) → bấm **Cho phép kết nối**.
+Chọn server **`pcm`** → chọn **Authenticate / Đăng nhập qua trình duyệt** → đăng nhập bằng tên tài khoản PCM ngắn của thầy/cô (ví dụ: `<ten_tai_khoan>` do Phòng Chuyên Môn cấp) → xem bảng phạm vi quyền (`pcm:read`, `pcm:flag`, và `pcm:write` nếu dùng tính năng ghi duyệt trực tiếp `v1.0.0`) → bấm **Cho phép kết nối**.
 
 ### Dự phòng bằng Token cá nhân (PAT)
 

@@ -43,13 +43,71 @@ EXPECTED_M2_WRITE_TOOLS = (
 EXPECTED_SKILLS = ("pcm-review-rubric", "pcm-blind-audit", "pcm-analytics", "pcm-qa-eval")
 EXPECTED_COMMANDS = ("stats.md", "review.md", "random-check.md", "verify-math.md", "qa-eval.md")
 
-SECRET_PATTERNS = (
-    re.compile(r"pcm_pat_[A-Za-z0-9_-]{12,}"),
-    re.compile(r"PCM_SYNC_TOKEN\s*=\s*[A-Za-z0-9_-]{8,}"),
-    re.compile(r"PCM_MCP_SIGNING_SECRET\s*=\s*[A-Za-z0-9_-]{8,}"),
-    re.compile(r"AdminBF@|BookForge@"),
-    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
+PUBLIC_SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("pat_prefix", re.compile(r"pcm_pat_[A-Za-z0-9_-]{12,}")),
+    ("private_key", re.compile(r"-----BEGIN " + r"[A-Z ]*PRIVATE KEY-----")),
+    ("bearer_token", re.compile(r"(?i)\bauthorization[\"']?\s*[:=]\s*[\"']?bearer\s+[A-Za-z0-9._~+/=-]{12,}")),
+    (
+        "hardcoded_credential",
+        re.compile(
+            r"(?i)\b(?:password|passwd|api_secret|signing_secret|access_token|refresh_token)"
+            r"[\"']?\s*[:=]\s*[\"'][^\"'<>{}$]{6,}[\"']"
+        ),
+    ),
 )
+
+FORBIDDEN_LOCAL_PATH_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("windows_local_path", re.compile(r"\b[A-Za-z]:\\[A-Za-z0-9._-]+\\")),
+    ("posix_home_path", re.compile(r"(?<![A-Za-z0-9_])/(?:Users|home)/[A-Za-z0-9._-]+/")),
+)
+
+SCANNED_EXTENSIONS = frozenset({".md", ".json", ".yml", ".yaml", ".txt", ".py", ".sh", ".toml"})
+SKIP_DIR_NAMES = frozenset({".git", ".worktrees", "__pycache__", ".pytest_cache", "node_modules"})
+
+
+def scan_text_for_leaks(text: str, rel_path: str) -> list[str]:
+    """Return human-readable leak descriptions for secret literals or local dev paths."""
+    findings: list[str] = []
+    for label, pat in PUBLIC_SECRET_PATTERNS + FORBIDDEN_LOCAL_PATH_PATTERNS:
+        if pat.search(text):
+            findings.append(f"{rel_path}: matched {label}")
+    return findings
+
+
+def _iter_repo_text_files(root: Path) -> list[Path]:
+    files: list[Path] = []
+    for path in sorted(root.rglob("*")):
+        if not path.is_file():
+            continue
+        rel = path.relative_to(root)
+        if any(part in SKIP_DIR_NAMES for part in rel.parts[:-1]):
+            continue
+        if path.suffix.lower() in SCANNED_EXTENSIONS:
+            files.append(path)
+    return files
+
+
+def _run_scanner_self_checks() -> None:
+    """Verify leak scanner catches secrets/local paths across file types and allows clean content."""
+    positive_samples = [
+        ("README.md", "Token: " + "pcm_pat_" + "AbCdEf123456"),
+        (".mcp.json", '{"headers": {"Authorization": "Bearer ' + "AbCdEf1234567890" + '"}}'),
+        ("ci.yml", "password" + ': "supersecret123"'),
+        ("key.txt", "-----BEGIN " + "RSA PRIVATE KEY-----"),
+        ("notes.md", "C:" + "\\Users\\dev\\repo"),
+        ("notes.md", "/" + "home/dev/repo"),
+    ]
+    for rel_path, sample in positive_samples:
+        assert scan_text_for_leaks(sample, rel_path), f"Scanner failed to catch synthetic leak for {rel_path}"
+
+    negative_samples = [
+        ("README.md", "Đăng nhập bằng `<ten_tai_khoan>` và token `<PCM_TOKEN>`."),
+        (".mcp.json", '{"mcpServers": {"pcm": {"type": "http", "url": "https://pcm.bookforge.vn/mcp"}}}'),
+        ("ci.yml", 'password: ""\nAuthorization: Bearer <token>'),
+    ]
+    for rel_path, sample in negative_samples:
+        hits = scan_text_for_leaks(sample, rel_path)
+        assert not hits, f"Unexpected scanner hit on clean sample {rel_path}: {hits}"
 
 
 def _extract_frontmatter(text: str, path: Path) -> dict[str, str]:
@@ -103,6 +161,8 @@ def main() -> int:
     pcm_srv = (mcp.get("mcpServers") or {}).get("pcm") or {}
     assert pcm_srv.get("type") == "http", f".mcp.json must declare type='http', got {pcm_srv}"
     assert pcm_srv.get("url") == "https://pcm.bookforge.vn/mcp", pcm_srv
+    assert "headers" not in pcm_srv, ".mcp.json must not embed auth headers"
+    assert not (ROOT / "docs" / "superpowers").exists(), "Internal docs/superpowers must not exist in public plugin repo"
 
     # 2. Skills & references
     for skill_name in EXPECTED_SKILLS:
@@ -123,16 +183,21 @@ def main() -> int:
         assert len(meta.get("description") or "") >= 15, f"{cfile}: description too short"
         assert "$ARGUMENTS" in text, f"{cfile}: must reference $ARGUMENTS"
 
-    # 4. Scan all markdown & text files for tool drift and secret leakage
+    # 4. Scan all repo text files for secret/path leakage and markdown files for tool drift
+    _run_scanner_self_checks()
+    leak_findings: list[str] = []
     documented_tools: set[str] = set()
-    for md in ROOT.rglob("*.md"):
-        content = md.read_text(encoding="utf-8")
-        for pat in SECRET_PATTERNS:
-            assert not pat.search(content), f"Secret-like pattern found in {md}"
-        for match in re.finditer(r"`(pcm_[a-z0-9_]+)`", content):
-            tool_ref = match.group(1)
-            assert tool_ref in ALLOWED_MCP_TOOLS, f"{md}: unknown MCP tool reference `{tool_ref}`"
-            documented_tools.add(tool_ref)
+    for text_file in _iter_repo_text_files(ROOT):
+        rel_path = text_file.relative_to(ROOT).as_posix()
+        content = text_file.read_text(encoding="utf-8")
+        leak_findings.extend(scan_text_for_leaks(content, rel_path))
+        if text_file.suffix.lower() == ".md":
+            for match in re.finditer(r"`(pcm_[a-z0-9_]+)`", content):
+                tool_ref = match.group(1)
+                assert tool_ref in ALLOWED_MCP_TOOLS, f"{rel_path}: unknown MCP tool reference `{tool_ref}`"
+                documented_tools.add(tool_ref)
+
+    assert not leak_findings, "Leak findings detected:\n" + "\n".join(leak_findings)
 
     for m2_tool in EXPECTED_M2_WRITE_TOOLS:
         assert m2_tool in documented_tools, f"M2 write tool `{m2_tool}` must be documented in plugin markdown"
