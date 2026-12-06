@@ -16,3 +16,22 @@ jobs:
           python-version: "3.11"
       - name: Run plugin contract checks
         run: python tests/validate_plugin.py
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Gitleaks OSS CLI (verified checksum)
+        run: |
+          set -euo pipefail
+          VER="8.30.1"
+          TGZ="gitleaks_${VER}_linux_x64.tar.gz"
+          SUM="gitleaks_${VER}_checksums.txt"
+          curl -fsSLO "https://github.com/gitleaks/gitleaks/releases/download/v${VER}/${TGZ}"
+          curl -fsSLO "https://github.com/gitleaks/gitleaks/releases/download/v${VER}/${SUM}"
+          grep " ${TGZ}$" "${SUM}" | sha256sum -c -
+          tar -xzf "${TGZ}" gitleaks
+          sudo install -m 0755 gitleaks /usr/local/bin/gitleaks
+          rm -f "${TGZ}" "${SUM}" gitleaks
+      - name: Scan repository files with Gitleaks
+        run: gitleaks dir . --verbose --redact

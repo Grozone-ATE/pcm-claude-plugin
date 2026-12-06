@@ -30,7 +30,7 @@ Hãy giúp tôi cài đặt và kiểm tra kết nối Phòng Chuyên Môn BookF
 2. Cài đặt plugin *(thoát và mở lại Claude Code 1 lần nếu `/mcp` chưa hiện mục `pcm`)*:
    `/plugin install pcm@grozone-pcm`
 3. Kết nối tài khoản PCM:
-   `/mcp` → chọn **`pcm`** → **Authenticate** → đăng nhập bằng tên tài khoản ngắn của thầy/cô (vd: `thaykien`, `thaycong`, `coyen`, `qc1`) → bấm **Cho phép kết nối**.
+   `/mcp` → chọn **`pcm`** → **Authenticate** → đăng nhập bằng tên tài khoản ngắn của thầy/cô (vd: `<ten_tai_khoan>` do Phòng Chuyên Môn cấp) → bấm **Cho phép kết nối**.
    - Khuyên dùng lần đầu: giữ **`pcm:read` + `pcm:flag`** để test an toàn.
    - Khi muốn thử ghi duyệt trực tiếp có xác nhận: tích thêm **`pcm:write`**.
 
